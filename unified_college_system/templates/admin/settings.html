@@ -1,0 +1,71 @@
+<!-- templates/admin/settings.html -->
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">System Settings</h2>
+
+<div class="card shadow-sm" style="max-width: 750px;">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Global Configuration</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin.settings') }}">
+            
+            <!-- 1. College Name -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">Institution Name</label>
+                <input type="text" name="college_name" class="form-control" 
+                       value="{{ settings.get('college_name', '') }}" placeholder="Enter Full College Name">
+            </div>
+
+            <hr>
+
+            <!-- 2. Branches (CRITICAL: name must be college_branches) -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">College Branches (Comma Separated)</label>
+                <textarea name="college_branches" class="form-control" rows="3" 
+                          placeholder="CSE, ECE, MECHANICAL, CIVIL">{{ settings.get('college_branches', '') }}</textarea>
+                <small class="text-muted">Example: CSE, ECE, MECH</small>
+            </div>
+
+            <hr>
+
+            <!-- 3. Geo-Fencing (names must match Python list) -->
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold">Latitude</label>
+                    <input type="text" name="college_latitude" class="form-control" 
+                           value="{{ settings.get('college_latitude', '') }}" placeholder="17.1234">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold">Longitude</label>
+                    <input type="text" name="college_longitude" class="form-control" 
+                           value="{{ settings.get('college_longitude', '') }}" placeholder="78.1234">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold">Radius (Meters)</label>
+                    <input type="number" name="allowed_radius_meters" class="form-control" 
+                           value="{{ settings.get('allowed_radius_meters', '100') }}">
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- 4. SMS Toggle -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">SMS Notifications</label>
+                <select name="sms_enabled" class="form-select">
+                    <option value="yes" {% if settings.get('sms_enabled') == 'yes' %}selected{% endif %}>Enabled</option>
+                    <option value="no" {% if settings.get('sms_enabled') == 'no' %}selected{% endif %}>Disabled</option>
+                </select>
+            </div>
+
+            <div class="mt-4 pt-3 border-top">
+                <button type="submit" class="btn btn-primary px-5 fw-bold">SAVE SYSTEM SETTINGS</button>
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-link text-muted">Back to Dashboard</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

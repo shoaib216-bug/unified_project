@@ -1,0 +1,111 @@
+<!-- templates/academic/file_preview.html -->
+{% extends "base.html" %}
+{% block title %}File Preview - {{ file_id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">File Preview: #{{ file_id }}</h4>
+            <small id="fileMeta" class="text-muted">Loading metadata...</small>
+        </div>
+        <div>
+            <a id="downloadLink" href="/api/files/{{ file_id }}/download" class="btn btn-primary btn-sm">
+                <i class="fas fa-download me-1"></i> Download
+            </a>
+            <a href="javascript:window.close()" class="btn btn-outline-secondary btn-sm ms-2">Close</a>
+        </div>
+    </div>
+
+    <div id="previewStatus" class="alert alert-info py-2 small">
+        <i class="fas fa-spinner fa-spin me-2"></i> Loading preview from server...
+    </div>
+
+    <div id="previewWrapper" class="card shadow-sm border-0" style="display:none; max-height: 75vh; overflow-y: auto;">
+        <div class="card-body p-0">
+            <table id="previewTable" class="table table-hover table-bordered table-sm mb-0 small">
+                <thead class="table-dark sticky-top" id="previewThead"></thead>
+                <tbody id="previewTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="previewNote" class="text-center mt-3 small text-muted"></div>
+</div>
+
+<script>
+    function escapeHtml(s) {
+        if (s === null || s === undefined) return '';
+        return String(s).replace(/[&<>"']/g, function(m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+    }
+
+    async function loadPreview() {
+        const statusEl = document.getElementById('previewStatus');
+        const fileMetaEl = document.getElementById('fileMeta');
+        const wrapper = document.getElementById('previewWrapper');
+        const thead = document.getElementById('previewThead');
+        const tbody = document.getElementById('previewTbody');
+        const note = document.getElementById('previewNote');
+
+        try {
+            // Updated URL to match unified API route
+            const resp = await fetch(`/api/files/{{ file_id }}/preview`);
+            
+            if (!resp.ok) {
+                let msg = `Error ${resp.status}: ${resp.statusText}`;
+                try { const j = await resp.json(); msg = j.error || msg; } catch(e) {}
+                statusEl.className = 'alert alert-danger';
+                statusEl.innerHTML = `<i class="fas fa-exclamation-triangle me-2"></i> ${msg}`;
+                return;
+            }
+
+            const data = await resp.json();
+            const meta = data.meta || {};
+            
+            fileMetaEl.innerHTML = `
+                <strong>${escapeHtml(meta.file_name)}</strong> 
+                <span class="mx-2">•</span> ${escapeHtml(meta.exam_type || 'Unknown Type')}
+                <span class="mx-2">•</span> ${escapeHtml(meta.uploaded_on || '')}
+            `;
+
+            if (data.error) {
+                statusEl.className = 'alert alert-warning';
+                statusEl.textContent = data.error;
+                return;
+            }
+
+            const cols = data.columns || [];
+            const rows = data.sample_rows || [];
+
+            if (cols.length === 0) {
+                thead.innerHTML = '<tr><th>No columns found</th></tr>';
+            } else {
+                thead.innerHTML = '<tr>' + cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr>';
+            }
+
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="100%" class="text-center py-4">No data rows found.</td></tr>';
+            } else {
+                tbody.innerHTML = rows.map(row => {
+                    // Handle both array and object rows
+                    const cells = Array.isArray(row) ? row : cols.map(k => row[k]);
+                    return '<tr>' + cells.map(v => `<td>${escapeHtml(v)}</td>`).join('') + '</tr>';
+                }).join('');
+            }
+
+            statusEl.style.display = 'none';
+            wrapper.style.display = 'block';
+            note.textContent = `Showing first ${rows.length} rows. Download file to see full content.`;
+
+        } catch (err) {
+            console.error(err);
+            statusEl.className = 'alert alert-danger';
+            statusEl.textContent = 'Network error: ' + err.message;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadPreview);
+</script>
+{% endblock %}

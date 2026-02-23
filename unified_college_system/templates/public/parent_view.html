@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Check Parent View{% endblock %}
+
+{% block content %}
+<div class="form-container shadow-sm p-4 rounded bg-white mx-auto" style="max-width: 500px; margin-top: 30px; border-top: 5px solid #198754;">
+    <h2 class="text-center fw-bold text-success">Parent Portal</h2>
+    <p class="text-center text-muted small">Enter your registered Phone Number to view your child's attendance.</p>
+    
+    <form method="POST" action="{{ url_for('public.view_parent_attendance') }}">
+        <div class="form-group mb-3">
+            <label for="phone_no" class="fw-bold small">Registered Mobile Number</label>
+            <input type="tel" id="phone_no" name="phone_no" class="form-control" placeholder="10-digit number" required>
+        </div>
+        <button type="submit" class="btn btn-success w-100 fw-bold">View Attendance Report</button>
+    </form>
+</div>
+
+{% if student %}
+<div class="container mt-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-success text-white py-3">
+            <h5 class="mb-0">
+                <i class="fas fa-user-graduate me-2"></i>{{ student.user_account.full_name }} ({{ student.roll_no }})
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center mb-4">
+                <div class="col-md-6">
+                    <p class="mb-1 text-muted small text-uppercase fw-bold">Branch</p>
+                    <h6 class="fw-bold">{{ student.branch }}</h6>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-1 text-muted small text-uppercase fw-bold">Overall Attendance</p>
+                    <h2 class="{% if percentage >= 75 %}text-success{% else %}text-danger{% endif %} fw-bold">
+                        {{ '%.2f'|format(percentage) }}%
+                    </h2>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Period</th>
+                            <th>Status</th>
+                            <th>Faculty</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr>
+                            <td>{{ record.date.strftime('%d-%b-%Y') }}</td>
+                            <td><span class="badge bg-light text-dark border">P{{ record.period }}</span></td>
+                            <td>
+                                <span class="badge {% if record.status == 'Present' %}bg-success{% else %}bg-danger{% endif %}">
+                                    {{ record.status }}
+                                </span>
+                            </td>
+                            <!-- Using user_account relationship for Staff Name -->
+                            <td class="small">{{ record.staff.user_account.full_name if record.staff else 'N/A' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-4 text-muted">No attendance records found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

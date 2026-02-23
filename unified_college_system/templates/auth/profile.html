@@ -1,0 +1,102 @@
+<!-- templates/auth/profile.html -->
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<style>
+    .profile-card { background: white; padding: 2.5rem; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); text-align: center; }
+    .profile-edit-card { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+    
+    .profile-large-img { width: 150px; height: 150px; border-radius: 50%; border: 5px solid #0d6efd; object-fit: cover; margin-bottom: 1.5rem; }
+    .profile-large-icon { width: 150px; height: 150px; border-radius: 50%; background: #f8f9fa; color: #dee2e6; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 4.5rem; border: 5px solid #f8f9fa; }
+    
+    .section-title { font-weight: 700; color: #333; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 25px; }
+    .form-label { font-weight: 600; font-size: 0.85rem; color: #64748b; }
+    .alert-info-box { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 15px; border-radius: 8px; color: #1e40af; font-size: 0.9rem; }
+</style>
+
+<div class="container py-2">
+    <div class="d-flex align-items-center mb-4">
+        <h2 class="fw-bold mb-0">Account Settings</h2>
+    </div>
+
+    <div class="row">
+        <!-- LEFT COLUMN: Photo Management -->
+        <div class="col-md-4 mb-4">
+            <div class="profile-card">
+                {% if current_user.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/' + current_user.profile_image) }}" class="profile-large-img shadow">
+                {% else %}
+                    <div class="profile-large-icon shadow-sm"><i class="fas fa-user"></i></div>
+                {% endif %}
+                
+                <h4 class="fw-bold mb-1">{{ current_user.full_name or current_user.username }}</h4>
+                <p class="text-primary small fw-bold text-uppercase mb-4">{{ current_user.role }}</p>
+
+                <hr>
+
+                <!-- Change Photo Form -->
+                <form method="POST" enctype="multipart/form-data" action="{{ url_for('auth_bp.profile') }}" class="text-start mt-3">
+                    <input type="hidden" name="action" value="upload_photo">
+                    <label class="form-label">Change Profile Picture</label>
+                    <input type="file" name="profile_image" accept="image/*" required class="form-control form-control-sm mb-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">Update Photo</button>
+                </form>
+
+                <!-- Delete Photo Button -->
+                {% if current_user.profile_image %}
+                <form action="{{ url_for('auth_bp.delete_profile_photo') }}" method="POST" class="mt-2">
+                    <button type="submit" class="btn btn-sm btn-outline-danger w-100" onclick="return confirm('Permanently remove profile photo?')">
+                        <i class="fas fa-trash-alt me-1"></i> Remove Photo
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Details & Password -->
+        <div class="col-md-8">
+            <div class="profile-edit-card mb-4">
+                <h5 class="section-title"><i class="fas fa-info-circle me-2"></i>Personal Details</h5>
+                
+                <form method="POST" action="{{ url_for('auth_bp.profile') }}">
+                    <input type="hidden" name="action" value="update_info">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name or '' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Contact Number</label>
+                            <input type="tel" name="contact_no" class="form-control" value="{{ current_user.contact_no or '' }}" maxlength="10">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Username (Login ID)</label>
+                            <input type="text" class="form-control bg-light" value="{{ current_user.username }}" readonly disabled>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary px-4 mt-2 fw-bold">Save Changes</button>
+                </form>
+            </div>
+
+            <!-- Security / OTP Section -->
+            <div class="profile-edit-card">
+                <h5 class="section-title text-danger"><i class="fas fa-shield-alt me-2"></i>Security & Authentication</h5>
+                
+                <div class="alert-info-box mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    To update your password, we will send a <strong>One Time Password (OTP)</strong> to your registered mobile: 
+                    <strong>{{ current_user.contact_no if current_user.contact_no else 'Not Set' }}</strong>.
+                </div>
+
+                <form action="{{ url_for('auth_bp.change_password_request') }}" method="POST">
+                    <button type="submit" class="btn btn-warning fw-bold px-4">
+                        <i class="fas fa-key me-2"></i> Request OTP to Change Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

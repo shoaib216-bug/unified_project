@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Unified College Portal{% endblock %}</title>
+
+    <!-- Project 1 Theme: Google Font & Bootstrap 5.3 -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+      :root {
+        --primary: #0d6efd;
+        --sidebar-width: 260px;
+        --sidebar-bg: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
+      }
+      body {
+        font-family: 'Poppins', sans-serif;
+        background: #f8fafc;
+        color: #222;
+        margin: 0;
+      }
+
+      /* === SHARED WRAPPER === */
+      .wrapper { display: flex; width: 100%; align-items: stretch; }
+
+      /* === SIDEBAR (Only for logged in) === */
+      #sidebar {
+          min-width: var(--sidebar-width);
+          max-width: var(--sidebar-width);
+          background: var(--sidebar-bg);
+          color: #fff;
+          min-height: 100vh;
+          position: fixed;
+          z-index: 1000;
+          transition: all 0.3s;
+      }
+      #sidebar .sidebar-header { padding: 20px; background: rgba(0,0,0,0.2); text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+      .sidebar-profile { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+      .sidebar-profile img { width: 60px; height: 60px; border-radius: 50%; border: 2px solid #fff; object-fit: cover; }
+      
+      #sidebar ul.components { padding: 15px 0; }
+      #sidebar ul li a { padding: 12px 25px; font-size: 0.9rem; display: block; color: rgba(255, 255, 255, 0.8); text-decoration: none; transition: 0.2s; }
+      #sidebar ul li a:hover { background: rgba(255, 255, 255, 0.1); color: #fff; padding-left: 30px; }
+      #sidebar ul li a i { width: 25px; }
+
+      /* === CONTENT AREA === */
+      #content { width: 100%; min-height: 100vh; transition: all 0.3s; }
+      
+      /* If sidebar exists, push content */
+      body.with-sidebar #content { margin-left: var(--sidebar-width); padding: 30px; }
+      body.no-sidebar #content { margin-left: 0; padding: 0; }
+
+      /* Navbar (Only for guests) */
+      .navbar { z-index: 1100; }
+
+      /* Cards & UI */
+      .card { border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-radius: 12px; }
+      .alert { border: none; border-radius: 10px; }
+
+      @media (max-width: 768px) {
+        #sidebar { margin-left: calc(var(--sidebar-width) * -1); }
+        body.with-sidebar #content { margin-left: 0; padding: 15px; }
+      }
+    </style>
+    {% block extra_head %}{% endblock %}
+  </head>
+  <body class="{% if current_user.is_authenticated %}with-sidebar{% else %}no-sidebar{% endif %}">
+
+    <!-- 1. NAVBAR (GUEST ONLY) -->
+    {% if not current_user.is_authenticated %}
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm fixed-top">
+      <div class="container">
+        <a class="navbar-brand fw-bold" href="/">
+          <i class="fas fa-graduation-cap text-primary me-2"></i>Unified System
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto align-items-center">
+            <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+            <li class="nav-item">
+              <a class="btn btn-primary btn-sm rounded-pill px-4 ms-lg-3" href="{{ url_for('auth_bp.login') }}">Login</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+    {% endif %}
+
+    <div class="wrapper">
+        <!-- 2. SIDEBAR (LOGGED IN ONLY) -->
+        {% if current_user.is_authenticated %}
+        <nav id="sidebar">
+            <div class="sidebar-header">
+                <h6 class="mb-0 fw-bold">UNIFIED CAMPUS PORTAL</h6>
+            </div>
+
+            <div class="sidebar-profile">
+                {% if current_user.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/' + current_user.profile_image) }}" alt="User">
+                {% else %}
+                    <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center mx-auto" 
+                         style="width: 60px; height: 60px; font-size: 1.5rem;"><i class="fas fa-user"></i></div>
+                {% endif %}
+                <div class="mt-2 fw-bold small text-truncate">{{ current_user.full_name or current_user.username }}</div>
+                <div class="text-white-50 small" style="font-size: 0.65rem;">{{ current_user.role|upper }}</div>
+                <a href="{{ url_for('auth_bp.profile') }}" class="btn btn-sm btn-outline-light mt-2 py-0 px-3" style="font-size: 0.65rem;">Settings</a>
+            </div>
+
+            <ul class="list-unstyled components">
+                <!-- ADMIN MENU -->
+                {% if current_user.role == 'admin' %}
+                    <li><a href="{{ url_for('admin.dashboard') }}"><i class="fas fa-th-large"></i> Dashboard</a></li>
+                    <li><a href="{{ url_for('admin.view_students') }}"><i class="fas fa-user-graduate"></i> Students</a></li>
+                    <li><a href="{{ url_for('admin.view_staff') }}"><i class="fas fa-user-tie"></i> Staff</a></li>
+                    <li><a href="{{ url_for('admin.view_hods') }}"><i class="fas fa-user-shield"></i> HODs</a></li>
+                {% endif %}
+
+                <!-- STAFF / HOD / WARDEN / STUDENT (Add links as needed) -->
+                <!-- Inside templates/base.html -->
+<!-- Inside templates/base.html -->
+
+{% if has_role('staff') %}
+    <!-- 1. Unified Staff Hub (Attendance & Marks) -->
+    <li>
+        <a href="{{ url_for('staff.dashboard') }}" class="nav-link">
+            <i class="fas fa-th-large me-2"></i>Staff Dashboard
+        </a>
+    </li>
+    
+    <!-- 2. Direct Link to Attendance History -->
+    <li>
+        <a href="{{ url_for('staff.attendance_history') }}" class="nav-link">
+            <i class="fas fa-history me-2"></i>Attendance Logs
+        </a>
+    </li>
+    
+    <!-- 3. Direct Link to Marks Upload (Optional, as it's in the hub too) -->
+    <li>
+        <a href="{{ url_for('academic.upload') }}" class="nav-link">
+            <i class="fas fa-file-excel me-2"></i>Marks Upload
+        </a>
+    </li>
+{% endif %}
+                {% if current_user.role == 'warden' %}
+                    <li><a href="{{ url_for('hostel.warden_dashboard') }}"><i class="fas fa-hotel"></i> Hostel Requests</a></li>
+                {% endif %}
+
+                <li class="mt-4"><a href="{{ url_for('auth_bp.logout') }}" class="text-warning"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </nav>
+        {% endif %}
+
+        <!-- 3. MAIN CONTENT -->
+        <div id="content">
+            <main class="page">
+              <!-- Flash Messages Block -->
+              {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                  <div class="container mt-3">
+                    {% for category, msg in messages %}
+                      <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm">
+                        {{ msg }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% endwith %}
+
+              {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    {% block footer %}{% endblock %}
+  </body>
+</html>

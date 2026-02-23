@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Add HOD{% endblock %}
+
+{% block content %}
+<div class="form-container shadow-sm p-4 rounded bg-white mx-auto" style="max-width: 550px; margin-top: 30px; border-top: 5px solid #198754;">
+    <h2 class="text-center fw-bold mb-4">Add Head of Department</h2>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show small" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('admin.add_hod') }}" onsubmit="return validateForm()">
+        
+        <!-- Full Name: STRICT FILTER (No numbers allowed) -->
+        <div class="form-group mb-3">
+            <label for="full_name" class="fw-bold small mb-1">Full Name</label>
+            <input type="text" id="full_name" name="full_name" class="form-control" 
+                   placeholder="Enter full name (Letters only)"
+                   oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')" required>
+        </div>
+
+        <!-- Department: Dynamic Dropdown -->
+        <div class="form-group mb-3">
+            <label for="department" class="fw-bold small mb-1">Department (Branch)</label>
+            <select id="department" name="department" class="form-select" required>
+                <option value="" disabled selected>-- Select Department --</option>
+                {% for branch in branches %}
+                    <option value="{{ branch }}">{{ branch }}</option>
+                {% endfor %}
+            </select>
+            <small class="text-muted" style="font-size: 0.75rem;">* Branches are loaded from your System Settings.</small>
+        </div>
+
+        <!-- Contact Number: STRICT FILTER (Numbers only) -->
+        <div class="form-group mb-3">
+            <label for="contact_no" class="fw-bold small mb-1">Contact Number</label>
+            <input type="tel" id="contact_no" name="contact_no" class="form-control" 
+                   placeholder="10-digit mobile number" maxlength="10"
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+        </div>
+
+        <!-- Username -->
+        <div class="form-group mb-3">
+            <label for="username" class="fw-bold small mb-1">Username (Login ID)</label>
+            <input type="text" id="username" name="username" class="form-control" placeholder="e.g. hod_cse" required>
+        </div>
+
+        <!-- Password with Strength Checker -->
+        <div class="form-group mb-4" style="position: relative;">
+            <label for="password" class="fw-bold small mb-1">Login Password</label>
+            <input type="password" id="password" name="password" class="form-control" required 
+                   placeholder="Min 8 chars, 1 Uppercase, 1 Number"
+                   pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
+                   onfocus="document.getElementById('message').style.display='block'"
+                   onblur="document.getElementById('message').style.display='none'">
+            <i class="fas fa-eye" id="toggleIcon" onclick="togglePassword('password')" 
+               style="position: absolute; right: 15px; top: 38px; cursor: pointer; color: #666;"></i>
+        </div>
+
+        <!-- Password Validation Message Box -->
+        <div id="message" class="p-3 border rounded bg-light mb-3" style="display:none; font-size: 0.8rem;">
+            <p class="fw-bold mb-1">Password Requirements:</p>
+            <p id="letter" class="text-danger mb-0">✖ A lowercase letter</p>
+            <p id="capital" class="text-danger mb-0">✖ A capital (uppercase) letter</p>
+            <p id="number" class="text-danger mb-0">✖ A number</p>
+            <p id="length" class="text-danger mb-0">✖ Minimum 8 characters</p>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow-sm">Confirm & Create HOD</button>
+    </form>
+</div>
+
+<script>
+    // 1. Toggle Password Visibility
+    function togglePassword(id) {
+        const input = document.getElementById(id);
+        const icon = document.getElementById('toggleIcon');
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.replace("fa-eye", "fa-eye-slash");
+        } else {
+            input.type = "password";
+            icon.classList.replace("fa-eye-slash", "fa-eye");
+        }
+    }
+
+    // 2. Real-time Password Validation
+    var myInput = document.getElementById("password");
+    var letter = document.getElementById("letter");
+    var capital = document.getElementById("capital");
+    var number = document.getElementById("number");
+    var length = document.getElementById("length");
+
+    myInput.onkeyup = function() {
+      // Validate lowercase letters
+      if(myInput.value.match(/[a-z]/g)) {
+        letter.classList.replace("text-danger", "text-success");
+        letter.innerHTML = "✔ A lowercase letter";
+      } else {
+        letter.classList.replace("text-success", "text-danger");
+        letter.innerHTML = "✖ A lowercase letter";
+      }
+
+      // Validate capital letters
+      if(myInput.value.match(/[A-Z]/g)) {
+        capital.classList.replace("text-danger", "text-success");
+        capital.innerHTML = "✔ A capital (uppercase) letter";
+      } else {
+        capital.classList.replace("text-success", "text-danger");
+        capital.innerHTML = "✖ A capital (uppercase) letter";
+      }
+
+      // Validate numbers
+      if(myInput.value.match(/[0-9]/g)) {
+        number.classList.replace("text-danger", "text-success");
+        number.innerHTML = "✔ A number";
+      } else {
+        number.classList.replace("text-success", "text-danger");
+        number.innerHTML = "✖ A number";
+      }
+
+      // Validate length
+      if(myInput.value.length >= 8) {
+        length.classList.replace("text-danger", "text-success");
+        length.innerHTML = "✔ Minimum 8 characters";
+      } else {
+        length.classList.replace("text-success", "text-danger");
+        length.innerHTML = "✖ Minimum 8 characters";
+      }
+    }
+
+    function validateForm() {
+        var p = document.getElementById("password").value;
+        if (p.length < 8 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p)) {
+            alert("Password does not meet safety requirements.");
+            return false;
+        }
+        return true;
+    }
+</script>
+{% endblock %}

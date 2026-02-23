@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Add Student{% endblock %}
+
+{% block content %}
+<style>
+    .form-container {
+        max-width: 700px;
+        margin: 2rem auto;
+        padding: 2.5rem;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        border-top: 5px solid #2563eb;
+    }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 700; color: #334155; }
+    .form-control, .form-select {
+        width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem;
+    }
+    .btn-submit { width: 100%; padding: 0.8rem; background-color: #2563eb; border: none; border-radius: 8px; font-weight: 700; color: white; transition: 0.2s; cursor: pointer;}
+    .btn-submit:hover { background-color: #1d4ed8; transform: translateY(-1px); }
+    .btn-bulk { background-color: #10b981; }
+    .btn-bulk:hover { background-color: #059669; }
+    .section-label { font-size: 0.8rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; display: block; }
+    
+    /* Tabs Styling */
+    .nav-tabs { border: none; margin-bottom: 2rem; justify-content: center; }
+    .nav-tabs .nav-link { border: 1px solid #e2e8f0; color: #64748b; font-weight: 600; margin: 0 5px; border-radius: 8px !important; }
+    .nav-tabs .nav-link.active { background-color: #2563eb !important; color: white !important; border: none; }
+</style>
+
+<div class="form-container">
+    <h3 class="text-center fw-bold mb-4">Add Students</h3>
+
+    <!-- TABS NAVIGATION -->
+    <ul class="nav nav-tabs" id="studentTab" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active" id="manual-tab" data-bs-toggle="tab" data-bs-target="#manual" type="button">Manual Entry</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="bulk-tab" data-bs-toggle="tab" data-bs-target="#bulk" type="button">Bulk Upload (Excel)</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="studentTabContent">
+        
+        <!-- MANUAL ENTRY TAB -->
+        <div class="tab-pane fade show active" id="manual" role="tabpanel">
+            <form method="POST" action="{{ url_for('admin.add_student') }}">
+                <span class="section-label">Account Credentials</span>
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Username (Student ID)</label>
+                        <input type="text" name="username" class="form-control" placeholder="e.g. 23CS001" required>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Set password" required>
+                    </div>
+                </div>
+
+                <hr class="my-3">
+                <span class="section-label">Student Profile Details</span>
+
+                <div class="form-group">
+                    <label>Student Full Name</label>
+                    <input type="text" name="full_name" class="form-control" 
+                           placeholder="Letters only"
+                           oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Roll Number / PIN</label>
+                        <input type="text" name="roll_no" class="form-control" placeholder="e.g. 23189-CS-001" required>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Parent Name</label>
+                        <input type="text" name="parent_name" class="form-control" oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Parent Contact (For SMS)</label>
+                        <input type="tel" name="parent_contact" class="form-control" maxlength="10" 
+                               placeholder="10-digit number"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Branch</label>
+                        <select name="branch" class="form-select" required>
+                            {% for branch in branches %}
+                                <option value="{{ branch }}">{{ branch }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Current Semester</label>
+                    <select name="semester" class="form-select" required>
+                        {% for i in range(1, 9) %}<option value="{{ i }}">Semester {{ i }}</option>{% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-submit shadow-sm mt-3">Register Student</button>
+            </form>
+        </div>
+
+        <!-- BULK UPLOAD TAB -->
+        <div class="tab-pane fade" id="bulk" role="tabpanel">
+            <div class="text-center p-4 bg-light rounded border mb-4">
+                <i class="fas fa-file-excel fa-3x text-success mb-3"></i>
+                <h6 class="fw-bold">Upload Students via Excel</h6>
+                <p class="small text-muted">Ensure headers match: sl.no, student username, password, pin number, full name, branch, year, current semester, parent name, parent contact number</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('admin.add_student') }}" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label>Choose Excel File (.xlsx or .xls)</label>
+                    <input type="file" name="file" class="form-control" accept=".xlsx, .xls" required>
+                </div>
+                <button type="submit" class="btn-submit btn-bulk shadow-sm mt-3">Upload and Import All</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="{{ url_for('admin.view_students') }}" class="small text-muted text-decoration-none">Back to student list</a>
+    </div>
+</div>
+{% endblock %}

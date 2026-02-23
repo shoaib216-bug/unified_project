@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Manage Semesters{% endblock %}
+
+{% block content %}
+    <h2>Manage Semesters</h2>
+    <p class="text-muted">Define academic semesters. Ending a semester automatically promotes students to the next level.</p>
+
+    <!-- Form to create a new semester -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white"><h5>Create New Semester</h5></div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('admin.manage_semesters') }}">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label>Branch Name</label>
+                        <input type="text" name="branch" class="form-control" placeholder="e.g. CSE" required>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label>Semester No</label>
+                        <input type="number" name="semester_num" class="form-control" min="1" max="8" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label>Start Date</label>
+                        <input type="date" name="start_date" class="form-control" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label>End Date</label>
+                        <input type="date" name="end_date" class="form-control" required>
+                    </div>
+                    <div class="col-md-1 mb-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Create</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table of existing semesters -->
+    <h3>Existing Semesters</h3>
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Branch</th>
+                    <th>Semester</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sem in semesters %}
+                <tr>
+                    <td>{{ sem.branch }}</td>
+                    <td>Sem {{ sem.semester_num }}</td>
+                    <td>{{ sem.start_date.strftime('%d-%b-%Y') if sem.start_date else 'N/A' }}</td>
+                    <td>{{ sem.end_date.strftime('%d-%b-%Y') if sem.end_date else 'N/A' }}</td>
+                    <td>
+                        {% if sem.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Ended</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if sem.is_active %}
+                        <form method="POST" action="{{ url_for('admin.end_semester', sem_id=sem.id) }}" 
+      onsubmit="return confirm('Are you sure? This will promote all students.');">
+    <button type="submit" class="btn btn-sm btn-danger">End Semester</button>
+</form>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center">No semesters created yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+{% endblock %}

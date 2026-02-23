@@ -1,0 +1,69 @@
+<!-- templates/admin/view_staff.html -->
+{% extends "base.html" %}
+{% block title %}View Staff{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>All Staff Members</h2>
+    <a href="{{ url_for('admin.add_staff') }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus"></i> Add Staff
+    </a>
+</div>
+
+<div class="table-container card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Staff ID</th>
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Branch</th>
+                        <th>Contact No</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in staff %}
+                    <tr>
+                        <td>{{ member.staff_id }}</td>
+                        <!-- Accessing Full Name from linked User account -->
+                        <td>{{ member.user_account.full_name }}</td>
+                        <td>{{ member.user_account.username }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ member.branch }}</span></td>
+                        <!-- Accessing Contact from linked User account -->
+                        <td>{{ member.user_account.contact_no }}</td>
+                        <td style="display: flex; gap: 5px;">
+                            <!-- Edit Button -->
+                            <a href="{{ url_for('admin.edit_staff', staff_id=member.staff_id) }}" 
+                               class="btn btn-sm btn-primary">
+                               <i class="fas fa-edit"></i> Edit
+                            </a>
+
+                            <!-- Delete Button -->
+                            <form action="{{ url_for('admin.delete_staff', staff_id=member.staff_id) }}" method="POST" style="margin: 0;">
+                                <button type="submit" class="btn btn-sm btn-danger"
+                                    onclick="return confirm('Are you sure you want to remove {{ member.user_account.full_name }}? All attendance records taken by this staff will also be deleted.');">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">No staff members found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+{% endblock %}

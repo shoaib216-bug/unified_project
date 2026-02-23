@@ -1,0 +1,53 @@
+<!-- templates/admin/attendance_logs.html -->
+{% extends "base.html" %}
+{% block title %}Global Attendance Logs{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Global Attendance Logs</h2>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="ps-3">Date</th>
+                        <th>Period</th>
+                        <th>Student Name</th>
+                        <th>Roll No</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                        <th>Faculty (Staff)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="ps-3">{{ log.date.strftime('%d-%b-%Y') }}</td>
+                        <td><span class="badge bg-light text-dark border">P{{ log.period }}</span></td>
+                        <!-- Link to User Name via Student -->
+                        <td>{{ log.student.user_account.full_name }}</td>
+                        <td>{{ log.student.roll_no }}</td>
+                        <td>{{ log.subject }}</td>
+                        <td>
+                            <span class="badge {% if log.status == 'Present' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ log.status }}
+                            </span>
+                        </td>
+                        <!-- Link to Staff Name -->
+                        <td class="small">{{ log.staff.user_account.full_name if log.staff else 'System' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">No attendance logs found in the system.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

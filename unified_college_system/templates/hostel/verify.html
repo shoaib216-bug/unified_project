@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Face Verify</title>
+<style>
+    body { display: flex; justify-content: center; align-items: center; height: 100vh; background: #e0f2fe; margin: 0; font-family: sans-serif; }
+    .box { background: white; padding: 30px; border-radius: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 450px; }
+    video { width: 100%; border-radius: 10px; border: 2px solid #3b82f6; margin: 15px 0; }
+    button { padding: 10px 20px; border-radius: 50px; border: none; cursor: pointer; font-weight: bold; margin: 5px; }
+    #capture { background: #2563eb; color: white; }
+    #back { background: #ef4444; color: white; }
+    input { padding: 10px; width: 80%; border-radius: 5px; border: 1px solid #ccc; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="box">
+    <h2>🔍 Face Verification</h2>
+    <input id="name" value="{{ name }}" placeholder="Enter Parent Name to Verify">
+    <video id="video" autoplay></video>
+    <br>
+    <button id="capture">✅ Verify</button>
+    <button id="back" onclick="window.location.href='{{ url_for('hostel.warden_dashboard') }}'">⬅ Back</button>
+    <p id="result" style="font-weight: bold; margin-top: 15px;"></p>
+    <canvas id="canvas" style="display:none"></canvas>
+</div>
+
+<script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const resultP = document.getElementById("result");
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => { video.srcObject = stream; })
+        .catch(err => alert("Camera error: " + err));
+
+    document.getElementById("capture").onclick = async () => {
+        const name = document.getElementById("name").value;
+        if (!name) return alert("Enter parent name");
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0);
+        
+        canvas.toBlob(async (blob) => {
+            const fd = new FormData();
+            fd.append("name", name);
+            fd.append("image", blob);
+
+            resultP.innerText = "Verifying...";
+            
+            const res = await fetch("{{ url_for('hostel.verify_api') }}", { method: "POST", body: fd });
+            const data = await res.json();
+            
+            if (data.success) {
+                resultP.style.color = "green";
+                resultP.innerText = data.message;
+                setTimeout(() => window.location.href = "{{ url_for('hostel.warden_dashboard') }}", 2000);
+            } else {
+                resultP.style.color = "red";
+                resultP.innerText = data.message || data.error;
+            }
+        }, "image/jpeg");
+    };
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Upload Marks{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">Marks Data Upload</h2>
+            <p class="text-muted small">Upload Excel sheets for academic processing.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('staff.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Staff Hub</a>
+        </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="card shadow-sm border-0 border-top border-5 border-primary">
+        <div class="card-body p-4">
+            <form id="upload-form" enctype="multipart/form-data">
+                <div class="row g-3">
+                    
+                    <!-- Exam Type -->
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Exam Type</label>
+                        <select id="exam_type" name="exam_type" class="form-select" required>
+                            <option value="mid1">Mid-1</option>
+                            <option value="mid2">Mid-2</option>
+                            <option value="internal">Internal</option>
+                            <option value="semester">End Exam</option>
+                        </select>
+                    </div>
+
+                    <!-- Branch -->
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Branch</label>
+                        <select id="branch" name="branch" class="form-select" required>
+                            <option value="">-- Select --</option>
+                            {% if branches %}
+                                {% for b in branches %}
+                                    <option value="{{ b }}">{{ b }}</option>
+                                {% endfor %}
+                            {% else %}
+                                <option value="CSE">CSE</option>
+                                <option value="ECE">ECE</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <!-- Year -->
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Academic Year</label>
+                        <select id="year" name="year" class="form-select" required>
+                            <option value="2024" selected>2024</option>
+                            <option value="2025">2025</option>
+                        </select>
+                    </div>
+
+                    <!-- Semester -->
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Semester</label>
+                        <select id="semester" name="semester" class="form-select" required>
+                            <!-- JS populates this -->
+                        </select>
+                    </div>
+
+                    <!-- File Label -->
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">File Label</label>
+                        <input type="text" id="file_label" name="file_label" class="form-control" placeholder="e.g. Mid1-Marks" required>
+                    </div>
+
+                    <!-- File Input -->
+                    <div class="col-md-8">
+                        <label class="form-label small fw-bold">Choose Excel File</label>
+                        <input type="file" id="file" name="file" class="form-control" accept=".csv,.xlsx" required>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="mt-4">
+                    <button id="btn-preview" class="btn btn-primary w-100 fw-bold shadow-sm" type="submit">
+                        <i class="fas fa-eye me-2"></i> Preview Data
+                    </button>
+                </div>
+            </form>
+
+            <div id="status" class="mt-3 text-center fw-bold small text-muted"></div>
+        </div>
+    </div>
+
+    <!-- Preview Area (Hidden Initially) -->
+    <div id="preview-area" class="mt-4" style="display:none;">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h6 class="mb-0 fw-bold text-primary">Data Preview</h6>
+                <div class="btn-group">
+                    <button id="toggle-edit" class="btn btn-sm btn-outline-secondary">Edit Mode</button>
+                    <button id="btn-commit" class="btn btn-sm btn-success fw-bold px-4">Commit to Database</button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="preview-table" class="table-responsive" style="max-height:500px;">
+                    <!-- JS fills this table -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Load Unified Academic JS -->
+<script src="{{ url_for('static', filename='js/academic_upload.js') }}"></script>
+
+<style>
+    /* Table Styling for Preview */
+    #preview-table table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    #preview-table th, #preview-table td { padding: 10px; border: 1px solid #eee; text-align: left; }
+    #preview-table th { background: #f8f9fa; position: sticky; top: 0; z-index: 5; }
+    .text-danger { color: #dc3545; }
+    .text-success { color: #198754; }
+</style>
+{% endblock %}

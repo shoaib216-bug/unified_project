@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}{{ hod.full_name }} - Details{% endblock %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    .custom-card { background: #fff; border-radius: 10px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); padding: 25px; margin-bottom: 30px; border: 1px solid #eee; }
+    .profile-icon-box { width: 90px; height: 90px; background: #f0f4f8; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #0d6efd; font-size: 2.5rem; margin-bottom: 15px; }
+    .filter-container { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .styled-input, .styled-select { width: 100%; padding: 12px 15px; font-size: 1rem; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #fcfcfc; box-sizing: border-box; }
+    .table-container { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); border: 1px solid #eee; }
+    .table th { background-color: #f8f9fa; font-weight: 600; padding: 15px; }
+    .table td { padding: 15px; vertical-align: middle; border-bottom: 1px solid #f0f0f0; }
+    .back-btn { display: inline-flex; align-items: center; text-decoration: none; color: #6c757d; font-weight: 500; margin-bottom: 20px; }
+</style>
+
+<div class="container mt-4">
+    <a href="{{ url_for('admin.view_hods') }}" class="back-btn">
+        <i class="fas fa-arrow-left me-2"></i> Back to HOD List
+    </a>
+
+    <div class="row">
+        <!-- LEFT: HOD PROFILE -->
+        <div class="col-md-4">
+            <div class="custom-card h-100 text-center">
+                <div class="profile-icon-box">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <h3 class="fw-bold text-dark">{{ hod.full_name }}</h3>
+                <p class="text-muted mb-2">Head of Department</p>
+                <span class="badge bg-primary px-3 py-2 mb-4">{{ hod.department }}</span>
+
+                <div class="text-start px-3 mt-2">
+                    <p class="mb-2"><strong>Username:</strong> {{ hod.username }}</p>
+                    <p class="mb-0"><strong>Contact:</strong> {{ hod.contact_no }}</p>
+                </div>
+
+                <hr class="my-4" style="opacity: 0.1;">
+
+                <div class="row text-center">
+                    <div class="col-6 border-end">
+                        <h4 class="fw-bold text-primary mb-0">{{ staff_count }}</h4>
+                        <small class="text-muted">Staff</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="fw-bold text-info mb-0">{{ student_count }}</h4>
+                        <small class="text-muted">Students</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: GRAPH -->
+        <div class="col-md-8">
+            <div class="custom-card h-100">
+                <h5 class="fw-bold mb-4 text-dark">Student Distribution (By Semester)</h5>
+                <div style="height: 300px;">
+                    {% if student_count > 0 %}
+                    <canvas id="semesterChart"></canvas>
+                    {% else %}
+                    <div class="d-flex align-items-center justify-content-center h-100 text-muted bg-light rounded">
+                        No students registered in this branch yet.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILTER SECTION -->
+    <div class="custom-card" style="padding: 20px;">
+        <h5 class="fw-bold mb-3 text-secondary">Filter Students</h5>
+        <div class="filter-container">
+            <input type="text" id="searchInput" class="styled-input" style="flex:1;" placeholder="Search Name or Roll Number..." onkeyup="filterTable()">
+            <select id="semFilter" class="styled-select" style="flex:0 0 200px;" onchange="filterTable()">
+                <option value="all">All Semesters</option>
+                {% for i in range(1, 9) %}
+                <option value="{{ i }}">Semester {{ i }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- STUDENT TABLE -->
+    <div class="table-container">
+        <table class="table mb-0" id="studentTable">
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Name</th>
+                    <th>Semester</th>
+                    <th>Parent Contact</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr class="student-row" data-sem="{{ student.semester }}">
+                    <td class="roll-no fw-bold text-dark">{{ student.roll_no }}</td>
+                    <!-- ACCESSING UNIFIED NAME -->
+                    <td class="student-name">{{ student.user_account.full_name }}</td>
+                    <td><span class="badge bg-secondary">Sem {{ student.semester }}</span></td>
+                    <td>{{ student.parent_contact }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.student_details', student_id=student.student_id) }}" class="btn btn-sm btn-outline-primary px-3">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div id="noResults" class="text-center py-5 text-muted" style="display: none;">No matching students found.</div>
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('semesterChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ sem_labels | tojson }},
+                datasets: [{
+                    label: 'Number of Students',
+                    data: {{ sem_data | tojson }},
+                    backgroundColor: '#0d6efd',
+                    borderRadius: 5,
+                    barThickness: 40
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    }
+
+    function filterTable() {
+        let input = document.getElementById("searchInput").value.toUpperCase();
+        let semFilter = document.getElementById("semFilter").value;
+        let rows = document.querySelectorAll(".student-row");
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            let name = row.querySelector(".student-name").innerText.toUpperCase();
+            let roll = row.querySelector(".roll-no").innerText.toUpperCase();
+            let sem = row.getAttribute("data-sem");
+            let matchesSearch = (name.indexOf(input) > -1) || (roll.indexOf(input) > -1);
+            let matchesSem = (semFilter === "all") || (sem === semFilter);
+            if (matchesSearch && matchesSem) { row.style.display = ""; visibleCount++; } 
+            else { row.style.display = "none"; }
+        });
+        document.getElementById("noResults").style.display = (visibleCount === 0) ? "block" : "none";
+    }
+</script>
+{% endblock %}

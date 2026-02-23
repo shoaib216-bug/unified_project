@@ -1,0 +1,68 @@
+<!-- templates/hostel/warden_dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Warden Dashboard</title>
+    <style>
+        body { margin: 0; font-family: 'Poppins', sans-serif; background: #f3f4f6; }
+        .header { background: linear-gradient(135deg, #7c3aed, #2563eb); padding: 15px 30px; display: flex; justify-content: space-between; color: white; align-items: center; }
+        .btn { padding: 8px 16px; border-radius: 20px; border: none; cursor: pointer; text-decoration: none; font-size: 0.9rem; display: inline-block; }
+        .header-btn { background: rgba(255,255,255,0.2); color: white; margin-left: 10px; font-weight: 600; }
+        .container { max-width: 1200px; margin: 40px auto; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .approve { background: #22c55e; color: white; }
+        .reject { background: #ef4444; color: white; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background: #f8fafc; text-align: left; padding: 15px; color: #64748b; }
+        td { padding: 15px; border-bottom: 1px solid #f1f5f9; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div style="font-size: 1.2rem; font-weight: 700;">Warden Dashboard</div>
+    <div>
+        <a class="btn header-btn" href="{{ url_for('hostel.upload_page') }}">Register Face</a>
+        <a class="btn header-btn" href="{{ url_for('hostel.verify_page') }}">Verify Face</a>
+        <a class="btn header-btn" href="{{ url_for('hostel.history') }}">History</a>
+        <!-- FIX IS HERE: changed 'auth.logout' to 'auth_bp.logout' -->
+        <a class="btn header-btn" style="background:#ef4444;" href="{{ url_for('auth_bp.logout') }}">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <h2>Pending Requests</h2>
+    {% if requests %}
+    <table>
+        <thead>
+            <tr>
+                <th>Student</th><th>Branch</th><th>Reason</th><th>Dates</th><th>Status</th><th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in requests %}
+        <tr>
+            <td>{{ r.student_name }}</td>
+            <td>{{ r.branch }}</td>
+            <td>{{ r.reason }}</td>
+            <td>{{ r.from_date }} - {{ r.to_date }}</td>
+            <td><span style="background:#fff7ed; color:#c2410c; padding:4px 10px; border-radius:10px; font-size:0.85rem; font-weight:600;">{{ r.status }}</span></td>
+            <td>
+                <form action="{{ url_for('hostel.warden_approve', req_id=r.id) }}" method="POST" style="display:inline;">
+                    <button class="btn approve">Approve</button>
+                </form>
+                <form action="{{ url_for('hostel.warden_reject', req_id=r.id) }}" method="POST" style="display:inline;">
+                    <button class="btn reject">Reject</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p style="color: #64748b; margin-top: 20px;">No pending requests to show.</p>
+    {% endif %}
+</div>
+
+</body>
+</html>

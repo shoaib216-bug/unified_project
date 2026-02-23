@@ -1,0 +1,110 @@
+<!-- templates/admin/view_students.html -->
+{% extends "base.html" %}
+{% block title %}View Students{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>All Students</h2>
+    <a href="{{ url_for('admin.add_student') }}" class="btn btn-primary btn-sm">+ Add Student</a>
+</div>
+
+<!-- Filter Form -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('admin.view_students') }}">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="small fw-bold">Search</label>
+                    <input type="text" name="q" class="form-control" placeholder="Name or Roll No..." value="{{ search_query or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="small fw-bold">Branch</label>
+                    <select name="branch" class="form-select">
+                        <option value="">All Branches</option>
+                        {% if available_branches %}
+                            {% for branch in available_branches %}
+                            <option value="{{ branch }}" {% if branch == selected_branch %}selected{% endif %}>{{ branch }}</option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="small fw-bold">Semester</label>
+                    <select name="semester" class="form-select">
+                        <option value="">All Active</option>
+                        {% for i in range(1, 9) %}
+                        <option value="{{ i }}" {% if selected_semester == i|string %}selected{% endif %}>Semester {{ i }}</option>
+                        {% endfor %}
+                        <option value="Alumni" {% if selected_semester == 'Alumni' %}selected{% endif %}>Alumni / Graduated</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-dark w-100">Filter</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Student List Table -->
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Roll No</th>
+                        <th>Name</th>
+                        <th>Branch</th>
+                        <th>Semester</th>
+                        <th>Parent Contact</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td class="fw-bold">{{ student.roll_no }}</td>
+                        <!-- Accessing Full Name via User Account relationship -->
+                        <td>
+                            <a href="{{ url_for('admin.student_details', student_id=student.student_id) }}" class="text-decoration-none">
+                                {{ student.user_account.full_name }}
+                            </a>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ student.branch }}</span></td>
+                        <td>{{ "Semester " ~ student.semester if student.semester else "Alumni" }}</td>
+                        <td>{{ student.parent_contact }}</td>
+                        <td style="display: flex; gap: 5px;">
+                            <a href="{{ url_for('admin.edit_student', student_id=student.student_id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form action="{{ url_for('admin.delete_student', student_id=student.student_id) }}" method="POST" style="margin:0;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Delete {{ student.user_account.full_name }}? This removes all their records.');">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">No students found matching your criteria.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Actions -->
+<div class="mt-4 d-flex justify-content-between align-items-center">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+    
+    <form action="{{ url_for('admin.delete_all_students') }}" method="POST" onsubmit="return confirm('⚠️ DANGER: DELETE ALL STUDENTS? This cannot be undone!');">
+        <button type="submit" class="btn btn-danger btn-sm">
+            <i class="fas fa-exclamation-triangle me-1"></i> Delete All Students
+        </button>
+    </form>
+</div>
+{% endblock %}

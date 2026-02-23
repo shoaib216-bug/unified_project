@@ -1,0 +1,83 @@
+<!-- templates/staff/attendance_history.html -->
+{% extends "base.html" %}
+{% block title %}Attendance History{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Search Form Card -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body p-4">
+            <h2 class="mb-2">Attendance Search</h2>
+            <p class="text-muted small">View all attendance logs for your branch by selecting a specific date.</p>
+            
+            <form method="POST" action="{{ url_for('staff.attendance_history') }}" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="date" class="form-label fw-bold small">Select Date</label>
+                    <input type="date" id="date" name="date" class="form-control" value="{{ search_date or '' }}" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">Search Records</button>
+                </div>
+                <div class="col-md-3">
+                    <a href="{{ url_for('staff.dashboard') }}" class="btn btn-outline-secondary w-100">Back to Dashboard</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    {% if records is not none %}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0">Records for: <span class="text-primary">{{ search_date }}</span></h4>
+            <span class="badge bg-dark">{{ records|length }} Total entries</span>
+        </div>
+
+        {% if records %}
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Period</th>
+                                <th>Student Name</th>
+                                <th>Roll No</th>
+                                <th>Status</th>
+                                <th>Marked By</th>
+                                <th>Log Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in records %}
+                            <tr>
+                                <td class="fw-bold text-center">P{{ record.period }}</td>
+                                <!-- Unified Model: student name comes from User account -->
+                                <td>{{ record.student.user_account.full_name }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ record.student.roll_no }}</span></td>
+                                <td>
+                                    <span class="badge {% if record.status == 'Present' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ record.status }}
+                                    </span>
+                                </td>
+                                <!-- Unified Model: staff name comes from User account -->
+                                <td class="small">{{ record.staff.user_account.full_name if record.staff else 'System' }}</td>
+                                <td class="text-muted small">
+                                    {{ record.timestamp.strftime('%I:%M %p') if record.timestamp else 'N/A' }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-warning border-0 shadow-sm mt-3">
+            <i class="fas fa-info-circle me-2"></i> No attendance records were marked on <strong>{{ search_date }}</strong>.
+        </div>
+        {% endif %}
+    {% endif %}
+
+    <div style="height: 50px;"></div>
+</div>
+{% endblock %}

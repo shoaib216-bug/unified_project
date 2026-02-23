@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Staff Hub{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">Staff Dashboard</h2>
+            <p class="text-muted small mb-0">Welcome, {{ current_user.full_name }}</p>
+        </div>
+        <!-- Main Toggles -->
+        <div class="btn-group shadow-sm" role="group">
+            <button type="button" class="btn btn-outline-success fw-bold active" id="btn-att" onclick="showMainTab('attendance')">
+                <i class="fas fa-calendar-check me-2"></i> Attendance
+            </button>
+            <button type="button" class="btn btn-outline-primary fw-bold" id="btn-mrk" onclick="showMainTab('marks')">
+                <i class="fas fa-graduation-cap me-2"></i> Academic Modules
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB A: ATTENDANCE -->
+    <div id="tab-attendance">
+        <div class="card shadow-sm border-0 border-top border-5 border-success" style="max-width: 600px; margin: 0 auto;">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-success mb-3">Daily Attendance</h5>
+                <form method="POST" action="{{ url_for('staff.dashboard') }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="small fw-bold">Branch</label>
+                            <select name="branch" class="form-select" required>
+                                <option value="" disabled selected>-- Select --</option>
+                                {% for b in branches %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small fw-bold">Semester</label>
+                            <select name="semester" class="form-select" required>
+                                <option value="" disabled selected>-- Select --</option>
+                                {% for s in semesters %}<option value="{{ s }}">Sem {{ s }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="small fw-bold">Subject</label>
+                            <input type="text" name="subject" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small fw-bold">Period</label>
+                            <select name="period" class="form-select" required>
+                                {% for i in range(1, 9) %}<option value="{{ i }}">P{{ i }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 fw-bold mt-3">Fetch Student List</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB B: ACADEMIC MODULES -->
+    <div id="tab-marks" style="display: none;">
+        <div id="academic-menu" class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm border-0 bg-primary text-white" onclick="showModule('upload')" style="cursor: pointer;">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-file-upload fa-3x mb-3"></i>
+                        <h5 class="fw-bold">Data Upload</h5>
+                        <p class="small opacity-75">Upload marks via Excel & Preview</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ url_for('academic.student_results_page') }}" class="card h-100 shadow-sm border-0 text-decoration-none text-dark">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-file-invoice fa-3x text-success mb-3"></i>
+                        <h5 class="fw-bold">Student Report</h5>
+                        <p class="text-muted small">View Risk & Scores List</p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="/academic/app/results" class="card h-100 shadow-sm border-0 text-decoration-none text-dark">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-search fa-3x text-info mb-3"></i>
+                        <h5 class="fw-bold">Result Search</h5>
+                        <p class="text-muted small">Find by PIN Number</p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-6">
+                <a href="/academic/app/results/graph" class="card h-100 shadow-sm border-0 text-decoration-none text-dark">
+                    <div class="card-body d-flex align-items-center justify-content-between px-5">
+                        <h5 class="fw-bold text-warning mb-0"><i class="fas fa-chart-pie me-2"></i>Graph Analysis</h5>
+                        <i class="fas fa-chevron-right text-muted"></i>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-6">
+                <a href="{{ url_for('academic.uploaded_files_page') }}" class="card h-100 shadow-sm border-0 text-decoration-none text-dark">
+                    <div class="card-body d-flex align-items-center justify-content-between px-5">
+                        <h5 class="fw-bold text-secondary mb-0"><i class="fas fa-folder-open me-2"></i>Uploaded Files</h5>
+                        <i class="fas fa-chevron-right text-muted"></i>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- MODULE 1: DATA UPLOAD FORM -->
+        <div id="module-upload" class="mt-4" style="display: none;">
+            <div class="d-flex align-items-center mb-3">
+                <button class="btn btn-outline-secondary btn-sm me-3" onclick="showModule('menu')">&larr; Back to Modules</button>
+                <h4 class="fw-bold text-primary mb-0">Upload Academic Data</h4>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <!-- Form ID matches JS script -->
+                    <form id="upload-form" enctype="multipart/form-data">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="small fw-bold">Exam Type</label>
+                                <select name="exam_type" class="form-select" required>
+                                    <option value="semester">Semester (Combined)</option>
+                                    <option value="mid1">Mid 1 Only</option>
+                                    <option value="mid2">Mid 2 Only</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small fw-bold">Year of Study</label>
+                                <select name="year" id="upload-year" class="form-select" required>
+                                    <option value="" disabled selected>-- Select --</option>
+                                    <option value="1">First Year</option>
+                                    <option value="2">Second Year</option>
+                                    <option value="3">Third Year</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small fw-bold">Semester</label>
+                                <select name="semester" id="upload-semester" class="form-select" required>
+                                    <option value="" disabled selected>-- Select --</option>
+                                    <option value="1">Semester 1</option>
+                                    <option value="2">Semester 2</option>
+                                    <option value="3">Semester 3</option>
+                                    <option value="4">Semester 4</option>
+                                    <option value="5">Semester 5</option>
+                                    <option value="6">Semester 6</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small fw-bold">File Label</label>
+                                <input type="text" name="file_label" class="form-control" placeholder="e.g. Nov-2024-Final" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="small fw-bold">Choose Excel</label>
+                                <input type="file" id="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                            </div>
+                            <div class="col-12">
+                                <button id="btn-preview" class="btn btn-primary w-100 fw-bold shadow-sm" type="submit">
+                                    <i class="fas fa-eye me-2"></i> Preview Marks
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="status" class="mt-2 text-center fw-bold small"></div>
+                </div>
+            </div>
+
+            <!-- PREVIEW AREA -->
+            <div id="preview-area" class="mt-4" style="display:none;">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold">Excel Data Preview</h6>
+                        <div class="btn-group">
+                            <button id="toggle-edit" class="btn btn-sm btn-outline-secondary">Edit Marks</button>
+                            <button id="btn-commit" class="btn btn-success btn-sm px-4 fw-bold">Save to Database</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="preview-table" class="table-responsive"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/academic_upload.js') }}"></script>
+<script>
+    function showMainTab(tab) {
+        document.getElementById('tab-attendance').style.display = tab === 'attendance' ? 'block' : 'none';
+        document.getElementById('tab-marks').style.display = tab === 'marks' ? 'block' : 'none';
+        document.getElementById('btn-att').className = `btn fw-bold ${tab === 'attendance' ? 'btn-success active' : 'btn-outline-success'}`;
+        document.getElementById('btn-mrk').className = `btn fw-bold ${tab === 'marks' ? 'btn-primary active' : 'btn-outline-primary'}`;
+    }
+
+    function showModule(moduleName) {
+        document.getElementById('academic-menu').style.display = moduleName === 'upload' ? 'none' : 'flex';
+        document.getElementById('module-upload').style.display = moduleName === 'upload' ? 'block' : 'none';
+    }
+
+    // Dynamic Semester Filter
+    const yearSel = document.getElementById('upload-year');
+    const semSel = document.getElementById('upload-semester');
+    yearSel.addEventListener('change', function() {
+        const year = this.value;
+        for (let opt of semSel.options) {
+            if (!opt.value) continue;
+            const s = parseInt(opt.value);
+            opt.style.display = (year==='1' && [1,2].includes(s)) || (year==='2' && [3,4].includes(s)) || (year==='3' && [5,6].includes(s)) ? 'block' : 'none';
+        }
+        semSel.value = '';
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,70 @@
+<!-- templates/auth/register.html -->
+{% extends "base.html" %}
+{% block title %}College Registration{% endblock %}
+
+{% block content %}
+<div class="form-container shadow-sm p-4 rounded bg-white mx-auto" style="max-width: 450px; margin-top: 50px; border-top: 5px solid #0d6efd;">
+    <h2 class="text-center mb-2">College System Setup</h2>
+    <p class="text-center text-muted small mb-4">Register your institution and create a Super Admin account</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} small py-2">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth_bp.register', key=request.args.get('key')) }}">
+        <!-- NEW: Institution Name Field -->
+        <div class="form-group mb-3">
+            <label for="college_name" class="fw-bold small">Institution Name</label>
+            <input type="text" id="college_name" name="college_name" class="form-control" required placeholder="Enter Full College Name">
+        </div>
+
+        <div class="form-group mb-3">
+            <label for="username" class="fw-bold small">Admin Username</label>
+            <input type="text" id="username" name="username" class="form-control" required placeholder="e.g. principal_admin">
+        </div>
+
+        <div class="form-group mb-3">
+            <label for="full_name" class="fw-bold small">Admin Full Name</label>
+            <input type="text" id="full_name" name="full_name" class="form-control" required placeholder="Full Name of User">
+        </div>
+
+        <div class="form-group mb-3">
+            <label for="email" class="fw-bold small">Official Email ID</label>
+            <input type="email" id="email" name="email" class="form-control" required placeholder="admin@college.edu">
+        </div>
+
+        <div class="form-group mb-4" style="position: relative;">
+            <label for="password" class="fw-bold small">Create Password</label>
+            <input type="password" id="password" name="password" class="form-control" required placeholder="Choose a strong password">
+            <i class="fas fa-eye" id="toggleIcon" onclick="togglePassword('password')" 
+               style="position: absolute; right: 15px; top: 38px; cursor: pointer; color: #666;"></i>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 fw-bold">Activate My College System</button>
+    </form>
+
+    <div class="text-center mt-3">
+        <a href="{{ url_for('auth_bp.login') }}" class="text-decoration-none small">Back to Login</a>
+    </div>
+</div>
+
+<script>
+    function togglePassword(id) {
+        const input = document.getElementById(id);
+        const icon = document.getElementById('toggleIcon');
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.remove("fa-eye");
+            icon.classList.add("fa-eye-slash");
+        } else {
+            input.type = "password";
+            icon.classList.remove("fa-eye-slash");
+            icon.classList.add("fa-eye");
+        }
+    }
+</script>
+{% endblock %}

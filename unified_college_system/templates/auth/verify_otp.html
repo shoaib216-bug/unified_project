@@ -1,0 +1,37 @@
+<!-- templates/auth/verify_otp.html -->
+{% extends "base.html" %}
+{% block title %}Verify OTP{% endblock %}
+
+{% block content %}
+<div class="form-container shadow-sm p-4 rounded bg-white mx-auto" style="max-width: 420px; margin-top: 50px; border-top: 5px solid #ffc107;">
+    <h2 class="text-center mb-2">Enter OTP</h2>
+    <p class="text-center text-muted small mb-4">Check your phone for the 6-digit code we sent to your registered number.</p>
+
+    <!-- Flash Messages (Displays "Invalid OTP", "OTP Expired", etc.) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} small py-2 text-center">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth_bp.verify_otp') }}">
+        <div class="form-group mb-4">
+            <label for="otp" class="fw-bold small mb-2 d-block text-center">One-Time Password</label>
+            <input type="text" id="otp" name="otp" class="form-control text-center fw-bold" 
+                   required maxlength="6" pattern="\d{6}" placeholder="· · · · · ·"
+                   style="letter-spacing: 10px; font-size: 1.5rem; height: 60px;">
+            <div class="form-text text-center mt-2 small">Enter the 6-digit numeric code.</div>
+        </div>
+
+        <button type="submit" class="btn btn-warning w-100 fw-bold">Verify & Proceed</button>
+    </form>
+
+    <div class="text-center mt-4 border-top pt-3">
+        <!-- Corrected link for unified forgot password -->
+        <p class="small text-muted mb-1">Didn't receive a code?</p>
+        <a href="{{ url_for('auth_bp.forgot_password') }}" class="text-decoration-none small fw-bold">Resend OTP</a>
+    </div>
+</div>
+{% endblock %}

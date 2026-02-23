@@ -1,0 +1,128 @@
+<!-- templates/staff/mark_attendance.html -->
+{% extends "base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">Mark Attendance</h2>
+            <p class="text-muted small">Recording for: <strong>{{ subject }}</strong> (Period {{ period }})</p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-primary px-3 py-2 fs-6 shadow-sm">{{ date }}</span>
+        </div>
+    </div>
+
+    <!-- Attendance Form -->
+    <form id="attendance-form" action="{{ url_for('staff.submit_attendance') }}" method="POST">
+        <!-- Context Data -->
+        <input type="hidden" name="period" value="{{ period }}">
+        <input type="hidden" name="subject" value="{{ subject }}">
+        <input type="hidden" name="date" value="{{ date }}">
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="ps-4">Roll No</th>
+                                <th>Student Name</th>
+                                <th class="text-center">Status (P / A)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td class="ps-4 fw-bold">{{ student.roll_no }}</td>
+                                <!-- ACCESSING UNIFIED FULL NAME -->
+                                <td>{{ student.user_account.full_name }}</td>
+                                <td class="text-center">
+                                    <input type="hidden" name="student_id" value="{{ student.student_id }}">
+                                    
+                                    <div class="btn-group" role="group">
+                                        <!-- Present Radio -->
+                                        <input type="radio" class="btn-check" name="status_{{ student.student_id }}" 
+                                               id="p_{{ student.student_id }}" value="Present" checked autocomplete="off">
+                                        <label class="btn btn-outline-success btn-sm px-3" for="p_{{ student.student_id }}">P</label>
+
+                                        <!-- Absent Radio -->
+                                        <input type="radio" class="btn-check" name="status_{{ student.student_id }}" 
+                                               id="a_{{ student.student_id }}" value="Absent" autocomplete="off">
+                                        <label class="btn btn-outline-danger btn-sm px-3" for="a_{{ student.student_id }}">A</label>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Button Section -->
+        <div class="mt-4 text-center pb-5">
+            <button type="submit" class="btn btn-primary btn-lg px-5 fw-bold shadow">
+                <i class="fas fa-check-circle me-1"></i> Submit Attendance
+            </button>
+            <a href="{{ url_for('staff.dashboard') }}" class="btn btn-outline-secondary btn-lg ms-2">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<!-- ========================================================================= -->
+<!-- === YOUR ROBUST GEOLOCATION SCRIPT (PRESERVED) === -->
+<!-- ========================================================================= -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('attendance-form');
+        if (form) {
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            form.addEventListener('submit', function(event) {
+                event.preventDefault();
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<i class="fas fa-map-marker-alt fa-spin me-2"></i>Verifying Location...';
+                submitButton.classList.remove('btn-primary');
+                submitButton.classList.add('btn-secondary');
+
+                function success(position) {
+                    const latInput = document.createElement('input'); 
+                    latInput.type = 'hidden'; latInput.name = 'latitude';
+                    latInput.value = position.coords.latitude; 
+                    form.appendChild(latInput);
+                    
+                    const lonInput = document.createElement('input'); 
+                    lonInput.type = 'hidden'; lonInput.name = 'longitude';
+                    lonInput.value = position.coords.longitude; 
+                    form.appendChild(lonInput);
+                    
+                    form.submit();
+                }
+
+                function error(err) {
+                    let errorMessage = 'Could not get your location. Please check your network/GPS and try again.';
+                    if (err.code === 1) { errorMessage = 'Location access was denied. Please allow location in site settings.'; }
+                    else if (err.code === 3) { errorMessage = 'Location request timed out. Please try again.'; }
+                    alert(errorMessage);
+                    resetButton();
+                }
+
+                function resetButton() {
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = '<i class="fas fa-check-circle me-1"></i> Submit Attendance';
+                    submitButton.classList.remove('btn-secondary');
+                    submitButton.classList.add('btn-primary');
+                }
+
+                navigator.geolocation.getCurrentPosition(success, error, { 
+                    enableHighAccuracy: true, 
+                    timeout: 7000, 
+                    maximumAge: 0 
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Add Staff{% endblock %}
+
+{% block content %}
+<style>
+    .form-container {
+        max-width: 600px;
+        margin: 2rem auto;
+        padding: 2rem;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        border-top: 5px solid #0d6efd;
+    }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 700; color: #334155; }
+    .form-control, .form-select {
+        width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem;
+    }
+    .btn-primary { width: 100%; padding: 0.8rem; background-color: #0d6efd; border: none; border-radius: 8px; font-weight: 700; color: white; transition: 0.2s; }
+    .btn-primary:hover { background-color: #0b5ed7; transform: translateY(-1px); }
+</style>
+
+<div class="form-container">
+    <h3 class="text-center fw-bold mb-4">Register New Staff Member</h3>
+
+    <form method="POST" action="{{ url_for('admin.add_staff') }}">
+        
+        <!-- Full Name: STRICT FILTER (No numbers) -->
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="full_name" class="form-control" 
+                   placeholder="Enter full name (Letters only)"
+                   oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')" required>
+        </div>
+
+        <div class="form-group">
+            <label>Username (Login ID)</label>
+            <input type="text" name="username" class="form-control" placeholder="e.g. staff_member1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" class="form-control" placeholder="Set a login password" required>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="form-group">
+            <label>Assigned Branch</label>
+            <select name="branch" class="form-select" required>
+                <option value="" disabled selected>-- Select Branch --</option>
+                {% for branch in branches %}
+                    <option value="{{ branch }}">{{ branch }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Contact Number</label>
+            <!-- Contact No: STRICT FILTER (Numbers only) -->
+            <input type="tel" name="contact_no" class="form-control" maxlength="10" 
+                   placeholder="10-digit mobile number"
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary shadow-sm mt-3">Confirm & Create Staff Account</button>
+        <div class="text-center mt-3">
+            <a href="{{ url_for('admin.view_staff') }}" class="small text-muted text-decoration-none">Cancel and view staff list</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

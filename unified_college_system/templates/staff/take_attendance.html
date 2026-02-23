@@ -1,0 +1,60 @@
+<!-- templates/staff/take_attendance.html -->
+{% extends "base.html" %}
+{% block title %}Take Attendance{% endblock %}
+
+{% block content %}
+<div class="form-container shadow-sm p-4 rounded bg-white mx-auto" style="max-width: 550px; margin-top: 30px; border-top: 5px solid #0d6efd;">
+    <h2 class="text-center text-primary fw-bold">Take Attendance</h2>
+    <p class="text-center text-muted small">Select the class details to fetch the student list for marking.</p>
+    <hr>
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} small py-2">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('staff.take_attendance') }}">
+        <div class="form-group mb-3">
+            <label for="branch" class="fw-bold small mb-1">Branch</label>
+            <select id="branch" name="branch" class="form-select" required>
+                <option value="" disabled selected>-- Select Branch --</option>
+                {% for branch in branches %}
+                    <option value="{{ branch }}">{{ branch }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group mb-3">
+            <label for="semester" class="fw-bold small mb-1">Semester</label>
+            <select id="semester" name="semester" class="form-select" required>
+                <option value="" disabled selected>-- Select Semester --</option>
+                {% for i in range(1, 7) %}
+                    <option value="{{ i }}">Semester {{ i }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group mb-3">
+            <label for="subject" class="fw-bold small mb-1">Subject</label>
+            <input type="text" id="subject" name="subject" class="form-control" placeholder="e.g., Data Structures" required>
+        </div>
+
+        <div class="form-group mb-4">
+            <label for="period" class="fw-bold small mb-1">Period Number</label>
+            <select id="period" name="period" class="form-select" required>
+                {% for i in range(1, 9) %}
+                    <option value="{{ i }}">Period {{ i }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 fw-bold py-2 shadow-sm" {% if not branches %}disabled{% endif %}>
+            <i class="fas fa-search me-1"></i> Fetch Students
+        </button>
+    </form>
+</div>
+{% endblock %}

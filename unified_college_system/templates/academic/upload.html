@@ -1,0 +1,166 @@
+<!-- templates/academic/uploaded_files.html -->
+{% extends "base.html" %}
+{% block title %}Uploaded Files{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-0">File Management</h2>
+            <p class="text-muted small">View and manage uploaded academic records.</p>
+        </div>
+        <a href="{{ url_for('staff.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Staff Hub</a>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body bg-light rounded">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <input id="searchBox" type="text" class="form-control" placeholder="Search file name...">
+                </div>
+                <div class="col-md-3">
+                    <select id="filterExam" class="form-select">
+                        <option value="">All Exams</option>
+                        <option value="mid1">Mid-1</option>
+                        <option value="mid2">Mid-2</option>
+                        <option value="semester">Semester</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button id="btnRefresh" class="btn btn-primary w-100">
+                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                    </button>
+                </div>
+                <div class="col-md-3 text-end">
+                    <span id="status" class="fw-bold text-success small">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Files Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>File Name</th>
+                            <th>Exam Type</th>
+                            <th>Uploaded On</th>
+                            <th>Uploaded By</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="filesTbody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">Confirm Deletion</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to delete this file record?</p>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="removePhysicalFile">
+            <label class="form-check-label" for="removePhysicalFile">
+                Also delete the actual file from disk?
+            </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+    const apiBase = "/api/files";
+    const tbody = document.getElementById("filesTbody");
+    const statusSpan = document.getElementById("status");
+    let deleteTargetId = null;
+
+    // Load Files
+    async function loadFiles() {
+        statusSpan.textContent = "Fetching data...";
+        const q = encodeURIComponent(document.getElementById("searchBox").value);
+        const et = encodeURIComponent(document.getElementById("filterExam").value);
+        
+        try {
+            const resp = await fetch(`${apiBase}?q=${q}&exam_type=${et}`);
+            const data = await resp.json();
+            
+            tbody.innerHTML = "";
+            if (data.items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No files found.</td></tr>`;
+            }
+
+            data.items.forEach((item, idx) => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td class="fw-bold text-primary">
+                        <a href="/api/files/${item.id}/view" target="_blank" class="text-decoration-none">
+                            <i class="fas fa-file-excel me-2"></i>${item.original_file_name}
+                        </a>
+                    </td>
+                    <td><span class="badge bg-secondary">${item.exam_type}</span></td>
+                    <td>${item.uploaded_on}</td>
+                    <td>${item.uploaded_by}</td>
+                    <td class="text-center">
+                        <a href="/api/files/${item.id}/download" class="btn btn-sm btn-outline-primary me-1" title="Download">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        <button class="btn btn-sm btn-outline-danger" onclick="openDeleteModal(${item.id})">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            statusSpan.textContent = `${data.total} files found.`;
+        } catch (e) {
+            statusSpan.textContent = "Error loading files.";
+        }
+    }
+
+    // Delete Logic
+    function openDeleteModal(id) {
+        deleteTargetId = id;
+        new bootstrap.Modal(document.getElementById('deleteModal')).show();
+    }
+
+    document.getElementById("confirmDeleteBtn").onclick = async () => {
+        const removeFile = document.getElementById("removePhysicalFile").checked;
+        const resp = await fetch(`${apiBase}/${deleteTargetId}?remove_file=${removeFile}`, { method: 'DELETE' });
+        if (resp.ok) {
+            loadFiles();
+            bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+        } else {
+            alert("Failed to delete file.");
+        }
+    };
+
+    // Event Listeners
+    document.getElementById("btnRefresh").onclick = loadFiles;
+    document.getElementById("searchBox").oninput = () => setTimeout(loadFiles, 500);
+    document.getElementById("filterExam").onchange = loadFiles;
+
+    // Initial Load
+    loadFiles();
+</script>
+{% endblock %}

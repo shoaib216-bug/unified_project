@@ -1,0 +1,123 @@
+<!-- templates/home.html -->
+{% extends "base.html" %}
+
+{% block title %}Home — Unified College System{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION -->
+<section id="home" class="hero bg-light py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-10 text-center">
+
+        <h1 class="display-4 fw-bold mb-3 text-primary">Student Performance & Campus Management</h1>
+        <p class="lead text-muted mb-4">Empowering faculty with AI-driven insights, automated attendance, and seamless hostel management.</p>
+        
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('auth_bp.login') }}" class="btn btn-primary btn-lg px-5 shadow-sm fw-bold">
+                Faculty Login
+            </a>
+            <a href="{{ url_for('public.view_student_attendance') }}" class="btn btn-outline-primary btn-lg px-4 shadow-sm">
+                Student Check
+            </a>
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="row mt-5 g-4 justify-content-center">
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 p-4">
+              <div class="mb-3 text-primary"><i class="fas fa-chart-line fa-3x"></i></div>
+              <h6 class="fw-bold">Risk Prediction</h6>
+              <small class="text-muted">AI-based classification of students into High, Medium, and Low risk categories.</small>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 p-4">
+              <div class="mb-3 text-success"><i class="fas fa-check-circle fa-3x"></i></div>
+              <h6 class="fw-bold">Smart Attendance</h6>
+              <small class="text-muted">Geolocation-verified staff tracking with automated SMS alerts for parents.</small>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 p-4">
+              <div class="mb-3 text-warning"><i class="fas fa-id-card fa-3x"></i></div>
+              <h6 class="fw-bold">Face Verification</h6>
+              <small class="text-muted">Secure hostel leave permissions using advanced facial recognition.</small>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT SECTION -->
+<section id="about" class="py-5 bg-white border-top">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">About The System</h2>
+            <p class="text-muted fst-italic">Bridging the gap between students, faculty, and administration.</p>
+        </div>
+
+        <div class="row g-5">
+          <div class="col-md-6">
+            <h5 class="fw-bold mb-3"><i class="fas fa-bullseye me-2 text-danger"></i>Why this system?</h5>
+            <p class="text-muted small">
+              Managing student performance manually is time-consuming. This Unified System integrates 
+              Academics, Attendance, and Hostel Security into one platform, providing real-time insights 
+              and reducing administrative burden.
+            </p>
+          </div>
+          <div class="col-md-6">
+            <h5 class="fw-bold mb-3"><i class="fas fa-cogs me-2 text-info"></i>Core Modules</h5>
+            <ul class="list-unstyled text-muted small">
+              <li class="mb-2"><i class="fas fa-check me-2 text-success"></i> <strong>Academic:</strong> Excel parsing & Result Analysis</li>
+              <li class="mb-2"><i class="fas fa-check me-2 text-success"></i> <strong>Attendance:</strong> SMS Alerts & GPS Tracking</li>
+              <li class="mb-2"><i class="fas fa-check me-2 text-success"></i> <strong>Hostel:</strong> Warden Approval Workflow</li>
+              <li class="mb-2"><i class="fas fa-check me-2 text-success"></i> <strong>Security:</strong> Face ID & Role-Based Access</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT SECTION -->
+<section id="contact" class="py-5 bg-light border-top">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+            <div class="d-flex align-items-center mb-3">
+                <div class="bg-dark text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">Contact Support</h5>
+                    <small class="text-muted">Need help? Reach out to the admin team.</small>
+                </div>
+            </div>
+            
+            <div class="row text-muted small">
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Developer:</strong> Full Stack Team</p>
+                    <p class="mb-1"><strong>Email:</strong> support@collegeportal.edu</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Phone:</strong> +91-XXXXXXXXXX</p>
+                    <p class="mb-1"><strong>Version:</strong> Unified v1.0</p>
+                </div>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,92 @@
+<!-- templates/hostel/history.html -->
+{% extends "base.html" %}
+
+{% block title %}History - {{ view_for }}{% endblock %}
+
+{% block content %}
+<style>
+    .status-pill { padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+    .approved { background: #dcfce7; color: #166534; }
+    .rejected { background: #fee2e2; color: #991b1b; }
+    .pending { background: #ffedd5; color: #9a3412; }
+    .history-list li { background: #fff; border-left: 4px solid #2563eb; margin-bottom: 10px; padding: 15px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📜 History: {{ view_for }}</h2>
+    {% if current_user.role == 'warden' %}
+        <a href="{{ url_for('hostel.warden_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    {% else %}
+        <a href="{{ url_for('student.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    {% endif %}
+</div>
+
+<div class="row">
+    <!-- LEFT: Request History Table -->
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Past Requests</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student</th>
+                                <th>Reason</th>
+                                <th>Dates</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for r in requests %}
+                            <tr>
+                                <td>{{ r.student_name }}</td>
+                                <td>{{ r.reason }}</td>
+                                <td>{{ r.from_date.strftime('%d-%b') }} - {{ r.to_date.strftime('%d-%b') }}</td>
+                                <td>
+                                    <span class="status-pill 
+                                        {% if 'Approved' in r.status %}approved
+                                        {% elif 'Rejected' in r.status %}rejected
+                                        {% else %}pending{% endif %}">
+                                        {{ r.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted">No history found.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Decision Logs / Remarks -->
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Decision Logs</h5>
+            </div>
+            <div class="card-body" style="background: #f8f9fa; max-height: 500px; overflow-y: auto;">
+                <ul class="list-unstyled history-list mb-0">
+                    {% for d in decisions %}
+                        <li>
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ d.hod_role }} ({{ d.hod_name }})</strong>
+                                <small class="text-muted">{{ d.time.strftime('%d %b %H:%M') }}</small>
+                            </div>
+                            <p class="mb-1 mt-1">{{ d.reason }}</p>
+                            <small class="text-muted">For: Student ID {{ d.student_id }}</small>
+                        </li>
+                    {% else %}
+                        <li class="text-center text-muted border-0 shadow-none">No logs recorded yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

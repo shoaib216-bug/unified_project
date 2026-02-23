@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Student Report — Unified System{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <style>
+    /* Local overrides for Report page */
+    .kpi-pill { padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; margin-right: 8px; display: inline-block; margin-bottom: 5px; }
+    .kpi-blue { background: #e0f2fe; color: #0369a1; }
+    .kpi-green { background: #dcfce7; color: #166534; }
+    .kpi-orange { background: #ffedd5; color: #9a3412; }
+    .kpi-red { background: #fee2e2; color: #991b1b; }
+    
+    #student-report-page { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    #sr-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: center; background: #f8fafc; padding: 15px; border-radius: 8px; }
+    select, input { padding: 8px; border: 1px solid #ddd; border-radius: 6px; }
+    button#btnLoad { background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; }
+    button#btnExport { background: #059669; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; }
+    
+    #studentTable { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+    #studentTable th { background: #f1f5f9; padding: 10px; text-align: left; }
+    #studentTable td { padding: 10px; border-bottom: 1px solid #eee; }
+    
+    /* Modal */
+    #detailModal { z-index: 2000; }
+    .sr-btn-light { background: #f3f4f6; border: 1px solid #ddd; padding: 5px 10px; cursor: pointer; border-radius: 4px; }
+  </style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-0">Student Report</h2>
+            <p class="text-muted small mb-0" id="collegeName">Loading Institution...</p>
+        </div>
+        <a href="{{ url_for('academic.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <div id="student-report-page">
+        <!-- Controls -->
+        <div id="sr-controls">
+            <select id="branchSel">
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="MECH">MECH</option>
+                <option value="CIVIL">CIVIL</option>
+            </select>
+
+            <select id="yearSel">
+                <option value="2024" selected>2024</option>
+                <option value="2025">2025</option>
+            </select>
+        
+            <select id="semSel"></select>
+
+            <input type="text" id="searchBox" placeholder="Search PIN or Name..." style="min-width: 200px;">
+
+            <select id="sortSel">
+                <option value="pin">Sort: PIN</option>
+                <option value="name">Sort: Name</option>
+                <option value="risk">Sort: Risk</option>
+            </select>
+
+            <button id="btnLoad"><i class="fas fa-search"></i> Load</button>
+            <button id="btnExport"><i class="fas fa-file-csv"></i> Export</button>
+            
+            <span id="countInfo" class="ms-auto fw-bold text-primary"></span>
+        </div>
+
+        <!-- Overview Panel -->
+        <div id="overviewBox" class="mb-4">
+    <div class="row g-3 text-center">
+
+        <div class="col">
+            <div class="card shadow-sm p-3">
+                <div class="fw-bold text-primary">Total Students</div>
+                <h4 id="kpiTotal">0</h4>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card shadow-sm p-3 bg-danger-subtle">
+                <div class="fw-bold text-danger">High</div>
+                <h4 id="kpiHigh">0</h4>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card shadow-sm p-3 bg-warning-subtle">
+                <div class="fw-bold text-warning">Medium</div>
+                <h4 id="kpiMedium">0</h4>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card shadow-sm p-3 bg-success-subtle">
+                <div class="fw-bold text-success">Low</div>
+                <h4 id="kpiLow">0</h4>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card shadow-sm p-3">
+                <div class="fw-bold">Avg Attendance</div>
+                <h4 id="kpiAttendance">0%</h4>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card shadow-sm p-3">
+                <div class="fw-bold">Avg Score</div>
+                <h4 id="kpiScore">0</h4>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+        <!-- Main Table -->
+        <div class="table-responsive">
+            <table id="studentTable" class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>PIN / Roll No</th>
+                        <th>Name</th>
+                            <th>Attendance</th>
+        <th>Risk</th>
+        <th>Overall Score</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="studentRows"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div id="detailModal" style="display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,0.6);">
+  <div style="background:#fff; width:90%; max-width:900px; margin:5% auto; padding:25px; border-radius:12px; position:relative; max-height:90vh; overflow-y:auto;">
+    <button id="closeDetail" class="btn-close" style="position:absolute; right:20px; top:20px;"></button>
+    
+    <h4 id="detailTitle" class="fw-bold text-primary mb-3">Student Details</h4>
+    <div id="studentInfo" class="mb-3 p-3 bg-light rounded border"></div>
+
+    <h6 class="fw-bold mt-4">Subject Performance</h6>
+    <table class="table table-bordered table-sm small">
+      <thead class="table-light">
+        <tr><th>Subject</th><th>Mid1</th><th>Mid2</th><th>Internal</th><th>End Sem</th><th>Total %</th><th>Risk</th></tr>
+      </thead>
+      <tbody id="detailRows"></tbody>
+    </table>
+
+    <div class="alert alert-info mt-3">
+        <h6 class="alert-heading fw-bold"><i class="fas fa-comment-dots me-2"></i>Automated Feedback</h6>
+        <div id="feedbackText"></div>
+    </div>
+    
+    <div class="text-end mt-3">
+        <a id="moreDetailsLink" href="#" class="btn btn-sm btn-primary">View Full Analytics (React)</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- INITIALIZATION ---
+const apiBase = "/api/results";
+
+// 1. Load Institution Name
+fetch(`${apiBase}/institution`).then(r => r.json()).then(d => {
+    document.getElementById("collegeName").textContent = d.name || "Unified College System";
+});
+
+// 2. Dynamic Semesters
+function updateSemesters() {
+    const year = document.getElementById("yearSel").value;
+    const semSel = document.getElementById("semSel");
+    semSel.innerHTML = "";
+    
+    // Logic: 2024 -> Sem 1-8 (Adjust as per your academic calendar logic)
+    // For now, listing all 8 to be safe
+    for(let i=1; i<=8; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = "Semester " + i;
+        semSel.appendChild(opt);
+    }
+}
+updateSemesters();
+document.getElementById("yearSel").addEventListener("change", updateSemesters);
+
+// 3. Load Data Function
+async function loadData() {
+    const branch = document.getElementById("branchSel").value;
+    const year   = document.getElementById("yearSel").value;
+    const sem    = document.getElementById("semSel").value;
+    const q      = encodeURIComponent(document.getElementById("searchBox").value || "");
+    const sort   = document.getElementById("sortSel").value;
+
+    const url = `${apiBase}/search?branch=${branch}&semester=${sem}&q=${q}&sort=${sort}`;
+    const overviewUrl = `${apiBase}/overview?branch=${branch}&semester=${sem}`;
+
+    try {
+        const [res, overRes] = await Promise.all([fetch(url), fetch(overviewUrl)]);
+        const data = await res.json();
+        const overview = await overRes.json();
+
+        // Render Stats
+        const risks = overview.risk_distribution || { high: 0, medium: 0, low: 0 };
+        document.getElementById("kpiTotal").textContent = overview.total_students || data.total || 0;
+document.getElementById("kpiHigh").textContent = risks.high || 0;
+document.getElementById("kpiMedium").textContent = risks.medium || 0;
+document.getElementById("kpiLow").textContent = risks.low || 0;
+document.getElementById("kpiAttendance").textContent = (overview.avg_attendance || 0) + "%";
+document.getElementById("kpiScore").textContent = overview.class_average || 0;
+        // Render Table
+        const tbody = document.getElementById("studentRows");
+        tbody.innerHTML = "";
+        document.getElementById("countInfo").textContent = `${data.total || 0} Students Found`;
+
+        (data.items || []).forEach((st, idx) => {
+            const tr = document.createElement("tr");
+            let riskBadge = "bg-secondary";
+            if (st.risk === "high") riskBadge = "bg-danger";
+            else if (st.risk === "medium") riskBadge = "bg-warning text-dark";
+            else if (st.risk === "low") riskBadge = "bg-success";
+
+            tr.innerHTML = `
+                <td>${idx + 1}</td>
+                <td class="fw-bold">${st.pin}</td>
+                <td>${st.name}</td>
+                <td>${st.attendance ? st.attendance + '%' : '-'}</td>
+<td><span class="badge ${riskBadge}">${(st.risk || 'Unknown').toUpperCase()}</span></td>
+<td class="fw-bold">${st.overall_score || '-'}</td>
+                <td><button class="btn btn-sm btn-outline-primary viewBtn" data-pin="${st.pin}">View Report</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Attach Click Events
+        document.querySelectorAll(".viewBtn").forEach(btn => {
+            btn.onclick = (e) => openDetailModal(e.target.dataset.pin);
+        });
+
+    } catch (err) {
+        console.error("Load failed", err);
+        alert("Failed to load data. Please check console.");
+    }
+}
+
+// 4. Modal Logic
+async function openDetailModal(pin) {
+    const sem = document.getElementById("semSel").value;
+    const res = await fetch(`${apiBase}/search?pin=${encodeURIComponent(pin)}&semester=${sem}`);
+    
+    if (!res.ok) return alert("Student data not found.");
+    
+    const json = await res.json();
+    const st = json.student;
+    const semesterData = json.semesters.find(s => s.semester == sem) || { subjects: [], overall_score: 0, feedback: "No data." };
+
+    document.getElementById("studentInfo").innerHTML = `
+        <strong>Name:</strong> ${st.name} | <strong>PIN:</strong> ${st.pin} | 
+        <strong>Branch:</strong> ${st.branch}
+    `;
+
+    const rows = document.getElementById("detailRows");
+    rows.innerHTML = "";
+    
+    semesterData.subjects.forEach(sub => {
+        rows.innerHTML += `
+            <tr>
+                <td>${sub.sub_name} <small class="text-muted">(${sub.sub_code})</small></td>
+                <td>${sub.mid1 || '-'}</td>
+                <td>${sub.mid2 || '-'}</td>
+                <td>${sub.internal || '-'}</td>
+                <td>${sub.end_sem || '-'}</td>
+                <td class="fw-bold">${sub.subject_score || '-'}</td>
+                <td>${sub.risk || '-'}</td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("feedbackText").textContent = semesterData.feedback || "No feedback generated.";
+    
+    // Link to React Dashboard
+    document.getElementById("moreDetailsLink").href = `/academic/app/results?pin=${pin}`;
+    
+    document.getElementById("detailModal").style.display = "block";
+}
+
+document.getElementById("closeDetail").onclick = () => {
+    document.getElementById("detailModal").style.display = "none";
+};
+
+// 5. Event Listeners
+document.getElementById("btnLoad").onclick = loadData;
+document.getElementById("btnExport").onclick = () => {
+    const branch = document.getElementById("branchSel").value;
+    window.location = `${apiBase}/export?branch=${branch}`;
+};
+
+// Initial Load
+loadData();
+</script>
+{% endblock %}
